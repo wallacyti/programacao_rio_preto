@@ -1,10 +1,20 @@
 # Programação Rio Preto — leia primeiro
 
 App Frappe que substitui o pipe **PROGRAMAÇÃO_RIO PRETO** do Pipefy.
-Testado em **Frappe 16.52.0** (mesma versão do Docker local e da produção) em 12/11/2026:
-instalação limpa, 11 testes automáticos do fluxo, relatório e importador.
+Testado em **Frappe 16.52.0** (mesma versão do Docker local e da produção). Versão **0.2.0**.
+Última validação em 08/12/2026: 18 testes automáticos e homologação pelas telas com
+usuários "Programação RP - Usuário" e "Programação RP - Gestor" (novo card, Kanban, Calendário,
+resumo do card, convite de membros, permissões).
+
+> **Subir para o servidor principal:** ver **`IMPLANTACAO.md`**.
 
 ## 1. Instalar no Docker local
+
+**Jeito rápido:** copie `tools\instalar-programacao-rio-preto.cmd` para a pasta `frappe-dev` (ao lado do
+`compose.yaml`) e dê duplo clique. Ele faz backup, instala ou atualiza, compila e reinicia.
+Log em `frappe-dev\instalar-programacao.log`.
+
+**Passo a passo manual:**
 
 1. Copie a pasta `programacao_rio_preto` para `frappe-dev\apps\` (ao lado de `chamados_ti`).
 2. Entre no container do bench e rode, dentro de `frappe-bench`:
@@ -29,7 +39,7 @@ A instalação cria:
 - os papéis **Programação RP - Usuário** e **Programação RP - Gestor**;
 - o Kanban **Programação Rio Preto** com as 7 fases, nas cores do Pipefy;
 - um contador por fase na área de trabalho;
-- 26 clientes e 218 programas vistos nos prints (a lista completa vem do importador).
+- 26 clientes e 270 programas (listas do formulário inicial do Pipefy), recarregados a cada migrate.
 
 4. Dê o papel aos usuários: **Usuário → Funções** → *Programação RP - Usuário* (ou *Gestor*).
 
@@ -38,13 +48,33 @@ A instalação cria:
 > Mesmo assim, confira na produção antes: `select name from tabDocType where name in
 > ('Envio Programacao','Envio Programacao Etapa','Programa TV','Cliente Programacao');`
 
+**Se o navegador mostrar `ERR_CONNECTION_REFUSED` depois de reiniciar o Windows:** a porta 8000 caiu numa
+faixa reservada pelo Windows (Hyper-V/WSL). No PowerShell como Administrador, na pasta `frappe-dev`:
+
+```powershell
+net stop winnat
+docker compose up -d
+net start winnat
+```
+
+Para não acontecer mais, reserve as portas uma vez (com o Frappe parado: `docker compose stop frappe`):
+
+```powershell
+net stop winnat
+netsh int ipv4 add excludedportrange protocol=tcp startport=8000 numberofports=1 store=persistent
+netsh int ipv4 add excludedportrange protocol=tcp startport=9000 numberofports=1 store=persistent
+net start winnat
+docker compose up -d
+```
+
 ## 2. Como o Pipefy foi reproduzido
 
 | Pipefy | Frappe |
 |---|---|
 | Card | **Envio Programacao** (`PRP-AAAA-#####`), título = nome do programa |
 | Formulário inicial | Seção "Formulário inicial" + "Material" do mesmo formulário |
-| Fases (7 colunas) | Campo **Etapa** + Kanban "Programação Rio Preto" |
+| Fases (7 colunas) | Campo **Etapa** + Kanban "Programação Rio Preto": etiquetas no topo, campos preenchidos, AO VIVO/REPRISE, selo de vencimento (vermelho se vencido), tempo na etapa; "+" só em Aguardando Entrega |
+| Aba Calendar | **Calendário** (mês/semana/dia): cada card no dia e hora da exibição, na cor da etapa; clicar num dia vazio cria envio com a data; arrastar não muda a data |
 | Mover card para fase | Botão **Mover para ▸** no formulário ou arrastar no Kanban |
 | Formulário de fase | Seções "Conferência do recebimento", "Conferência no Master" e "Exibição", que aparecem na fase certa |
 | Campo obrigatório da fase | Validado ao sair da fase (vale para botão **e** para o Kanban) |
@@ -68,8 +98,8 @@ Todas ficam em `programacao_rio_preto/fluxo.py`, num lugar só. Mudar o fluxo = 
 | Aguardando Entrega | Enviado Programação | AO VIVO marcado | **hipótese** |
 | Aguardando Reenvio | Programas Recebidos | — | **hipótese** |
 | Programas Recebidos | Enviado para o VIZ One | conferência respondida; se "Sim", problema + ação (e ação ≠ devolvido) | print (+ hipótese no "Sim") |
-| Programas Recebidos | Aguardando Reenvio | ação = Devolvido para o cliente reenviar | **hipótese** |
-| Programas Recebidos | Reedição | ação = Corrigido em Rio Preto | **hipótese** |
+| Programas Recebidos | Aguardando Reenvio | conferência com erro + ação = Devolvido para o cliente reenviar | **hipótese** |
+| Programas Recebidos | Reedição | conferência com erro + ação = Corrigido em Rio Preto | **hipótese** |
 | Programas Recebidos | Aguardando Entrega | — (voltar) | print |
 | Reedição | Enviado para o VIZ One / Enviado Programação | — | **hipótese** |
 | Enviado para o VIZ One | Enviado Programação / Programas Recebidos | — | **hipótese** |
@@ -78,6 +108,11 @@ Todas ficam em `programacao_rio_preto/fluxo.py`, num lugar só. Mudar o fluxo = 
 | Exibido | Enviado Programação | — (voltar) | print |
 
 Todo card novo nasce em **Aguardando Entrega**.
+
+- Responder a conferência é exigido para **avançar**, não para editar o card dentro da etapa.
+- Quando o material volta de **Aguardando Reenvio** para **Programas Recebidos**, a conferência é zerada
+  para ser feita de novo; as respostas anteriores ficam no **Histórico de etapas** ("Registro da etapa").
+- O **Link do VIZ** só aceita endereços `http://` ou `https://`.
 
 ## 4. Importar do Pipefy
 
@@ -97,14 +132,25 @@ bench --site helpdesk.localhost execute programacao_rio_preto.importador.importa
 Opções: `'incluir_exibidos': 0` (pula os ~42 mil exibidos), `'exibidos_desde': '2026-01-01'`,
 `'limite': 100` (teste). Pode rodar de novo: cards com o mesmo ID do Pipefy são pulados.
 
-## 5. Testes automáticos
+## 5. Cards de exemplo (para comparar com o Pipefy)
+
+Cria os 13 cards dos prints do Pipefy nas mesmas fases, com a etiqueta **EXEMPLO**:
+
+```bash
+bench --site helpdesk.localhost execute programacao_rio_preto.exemplos.criar
+bench --site helpdesk.localhost execute programacao_rio_preto.exemplos.remover   # apaga todos
+```
+
+Não use em produção.
+
+## 6. Testes automáticos
 
 ```bash
 bench --site helpdesk.localhost set-config allow_tests true
 bench --site helpdesk.localhost run-tests --app programacao_rio_preto
 ```
 
-## 6. Pendências (confirmar com a equipe)
+## 7. Pendências (confirmar com a equipe)
 
 1. **As três empresas**: quem são e se precisam de separação de visão/permissão. Hoje todos veem tudo, como no Pipefy.
 2. **Link do VIZ**: criei o campo "Link do material no VIZ" (pedido no briefing). No Pipefy não havia campo; confirmar onde ficava.

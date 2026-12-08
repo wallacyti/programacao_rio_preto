@@ -17,12 +17,15 @@ frappe.ui.form.on("Envio Programacao", {
 	},
 
 	refresh(frm) {
+		prp_botao_voltar(frm);
 		if (frm.doc.etapa) {
 			frm.page.set_indicator(__(frm.doc.etapa), PRP_CORES[frm.doc.etapa] || "gray");
 		}
 		prp_mostrar_prazo(frm);
-		if (frm.doc.link_viz) {
-			frm.add_custom_button(__("Abrir no VIZ"), () => window.open(frm.doc.link_viz, "_blank"));
+		if (frm.doc.link_viz && /^https?:\/\//i.test(frm.doc.link_viz)) {
+			frm.add_custom_button(__("Abrir no VIZ"), () =>
+				window.open(frm.doc.link_viz, "_blank", "noopener")
+			);
 		}
 		if (!frm.is_new()) {
 			prp_botoes_de_movimento(frm);
@@ -34,6 +37,24 @@ frappe.ui.form.on("Envio Programacao", {
 		frm.scroll_to_field("prob_video");
 	},
 });
+
+// Botão "← Kanban" (ou "← Calendário", se veio de lá) no topo do card.
+function prp_botao_voltar(frm) {
+	const historico = frappe.route_history || [];
+	let destino = "Kanban";
+	for (let i = historico.length - 1; i >= 0; i--) {
+		const r = historico[i] || [];
+		if (r[0] === "List" && r[1] === "Envio Programacao" && ["Kanban", "Calendar"].includes(r[2])) {
+			destino = r[2];
+			break;
+		}
+	}
+	const rotulo = destino === "Calendar" ? "← Calendário" : "← Kanban";
+	frm.add_custom_button(rotulo, () => {
+		if (destino === "Calendar") frappe.set_route("List", "Envio Programacao", "Calendar", "default");
+		else frappe.set_route("List", "Envio Programacao", "Kanban", "Programação Rio Preto");
+	});
+}
 
 function prp_tempo(minutos) {
 	const m = Math.abs(Math.round(minutos));

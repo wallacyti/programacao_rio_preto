@@ -14,7 +14,7 @@
  "for_user": "",
  "parent_page": "",
  "sequence_id": 50.0,
- "content": "[{\"id\": \"h1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Programação Rio Preto</b></span>\", \"col\": 12}}, {\"id\": \"s0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Kanban\", \"col\": 3}}, {\"id\": \"s1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Novo envio\", \"col\": 3}}, {\"id\": \"s2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Todos os envios\", \"col\": 3}}, {\"id\": \"s3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Ocorrências\", \"col\": 3}}, {\"id\": \"h2\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h5\\\"><b>Por etapa</b></span>\", \"col\": 12}}, {\"id\": \"n0\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Aguardando Entrega\", \"col\": 3}}, {\"id\": \"n1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Aguardando Reenvio\", \"col\": 3}}, {\"id\": \"n2\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Programas Recebidos\", \"col\": 3}}, {\"id\": \"n3\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Reedição\", \"col\": 3}}, {\"id\": \"n4\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Enviado para o VIZ One\", \"col\": 3}}, {\"id\": \"n5\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Enviado Programação\", \"col\": 3}}, {\"id\": \"n6\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Exibido\", \"col\": 3}}, {\"id\": \"h3\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h5\\\"><b>Cadastros e relatórios</b></span>\", \"col\": 12}}, {\"id\": \"c1\", \"type\": \"card\", \"data\": {\"card_name\": \"Cadastros\", \"col\": 4}}, {\"id\": \"c2\", \"type\": \"card\", \"data\": {\"card_name\": \"Relatórios\", \"col\": 4}}]",
+ "content": "[{\"id\": \"h1\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Programação Rio Preto</b></span>\", \"col\": 12}}, {\"id\": \"s0\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Kanban\", \"col\": 6}}, {\"id\": \"s_cal\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Calendário\", \"col\": 6}}, {\"id\": \"s1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Novo envio\", \"col\": 4}}, {\"id\": \"s2\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Todos os envios\", \"col\": 4}}, {\"id\": \"s3\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Ocorrências\", \"col\": 4}}, {\"id\": \"h2\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h5\\\"><b>Por etapa</b></span>\", \"col\": 12}}, {\"id\": \"n0\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Aguardando Entrega\", \"col\": 3}}, {\"id\": \"n1\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Aguardando Reenvio\", \"col\": 3}}, {\"id\": \"n2\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Programas Recebidos\", \"col\": 3}}, {\"id\": \"n3\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Reedição\", \"col\": 3}}, {\"id\": \"n4\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Enviado para o VIZ One\", \"col\": 3}}, {\"id\": \"n5\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Enviado Programação\", \"col\": 3}}, {\"id\": \"n6\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"Exibido\", \"col\": 3}}, {\"id\": \"h3\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h5\\\"><b>Cadastros e relatórios</b></span>\", \"col\": 12}}, {\"id\": \"c1\", \"type\": \"card\", \"data\": {\"card_name\": \"Cadastros\", \"col\": 4}}, {\"id\": \"c2\", \"type\": \"card\", \"data\": {\"card_name\": \"Relatórios\", \"col\": 4}}]",
  "shortcuts": [
   {
    "label": "Kanban",
@@ -23,6 +23,13 @@
    "doc_view": "Kanban",
    "kanban_board": "Programação Rio Preto",
    "color": "Blue"
+  },
+  {
+   "label": "Calendário",
+   "type": "DocType",
+   "link_to": "Envio Programacao",
+   "doc_view": "Calendar",
+   "color": "Purple"
   },
   {
    "label": "Novo envio",
@@ -150,7 +157,7 @@
   }
  ],
  "creation": "2026-11-12 12:00:00.000000",
- "modified": "2026-11-12 13:00:00.000000",
+ "modified": "2026-12-07 14:30:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "docstatus": 0,

@@ -5,7 +5,7 @@
  "custom": 0,
  "engine": "InnoDB",
  "creation": "2026-11-12 12:00:00.000000",
- "modified": "2026-11-12 12:00:00.000000",
+ "modified": "2026-12-08 11:15:41.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "sort_field": "data_hora_exibicao",
@@ -15,7 +15,7 @@
   {
    "fieldname": "sb_inicial",
    "fieldtype": "Section Break",
-   "label": "Formulário inicial"
+   "label": "Formulário inicial (PROGRAMAÇÃO_RIO PRETO)"
   },
   {
    "fieldname": "titulo",
@@ -32,7 +32,8 @@
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "search_index": 1
+   "search_index": 1,
+   "description": "Quem envia o material. Ex.: REDEVIDA SP, PRODUÇÃO INTERNA, DEPTO. COMERCIAL."
   },
   {
    "fieldname": "programa",
@@ -43,7 +44,8 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "search_index": 1,
-   "in_global_search": 1
+   "in_global_search": 1,
+   "description": "Digite parte do nome para achar na lista."
   },
   {
    "fieldname": "cb_inicial",
@@ -55,7 +57,8 @@
    "fieldtype": "Datetime",
    "reqd": 1,
    "in_list_view": 1,
-   "search_index": 1
+   "search_index": 1,
+   "description": "Quando o programa vai ao ar (é o vencimento do card). Escolha o dia no calendário e digite a hora nas caixas embaixo dele."
   },
   {
    "fieldname": "filtro_data",
@@ -93,18 +96,20 @@
    "label": "Retranca / Nome do arquivo",
    "fieldtype": "Small Text",
    "in_global_search": 1,
-   "description": "Um arquivo por linha (ex.: blocos BL1, BL2)."
+   "description": "Nome do arquivo enviado. Se tiver vários blocos, um por linha (BL1, BL2...)."
   },
   {
    "fieldname": "link_viz",
    "label": "Link do material no VIZ",
    "fieldtype": "Data",
-   "options": "URL"
+   "options": "URL",
+   "description": "Endereço http(s) do material no VIZ."
   },
   {
    "fieldname": "observacoes",
    "label": "Observações",
-   "fieldtype": "Small Text"
+   "fieldtype": "Small Text",
+   "description": "Qualquer informação útil para quem vai receber ou programar."
   },
   {
    "fieldname": "sb_etapa",
@@ -146,7 +151,8 @@
    "fieldtype": "Select",
    "options": "\nNão\nSim",
    "in_standard_filter": 1,
-   "mandatory_depends_on": "eval:doc.etapa=='Programas Recebidos'"
+   "description": "Obrigatório para avançar desta etapa.",
+   "bold": 1
   },
   {
    "fieldname": "acao_tomada",
@@ -219,7 +225,8 @@
    "fieldtype": "Select",
    "options": "\nNão\nSim",
    "in_standard_filter": 1,
-   "mandatory_depends_on": "eval:doc.etapa=='Enviado Programação'"
+   "description": "Obrigatório para avançar desta etapa.",
+   "bold": 1
   },
   {
    "fieldname": "sb_exibicao",

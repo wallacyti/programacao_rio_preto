@@ -189,7 +189,11 @@ def _montar(valores):
 	campos["data_hora_exibicao"] = exibicao
 
 	campos["retranca"] = _texto(valores.get("retranca"))
-	campos["link_viz"] = _texto(valores.get("link_viz"))
+	link = _texto(valores.get("link_viz"))
+	if link and not link.lower().startswith(("http://", "https://")):
+		avisos.append(f"link do VIZ fora do padrão http(s), não importado: {link[:80]}")
+		link = ""
+	campos["link_viz"] = link
 	campos["observacoes"] = _texto(valores.get("observacoes"))
 	campos["obs_recebimento"] = _texto(valores.get("obs_recebimento"))
 

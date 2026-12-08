@@ -10,9 +10,19 @@ class EnvioProgramacao(Document):
 	def validate(self):
 		self.titulo = self.programa
 		self.filtro_data = getdate(self.data_hora_exibicao) if self.data_hora_exibicao else None
-		if self.link_viz:
-			self.link_viz = self.link_viz.strip()
+		self._validar_link_viz()
 		self._controlar_etapa()
+
+	def _validar_link_viz(self):
+		"""Só aceita http/https: o botão "Abrir no VIZ" abre o link direto no navegador."""
+		if not self.link_viz:
+			return
+		self.link_viz = self.link_viz.strip()
+		if not self.link_viz.lower().startswith(("http://", "https://")):
+			frappe.throw(
+				_("O link do VIZ deve começar com http:// ou https://"),
+				title=_("Link do VIZ inválido"),
+			)
 
 	# ------------------------------------------------------------------ etapas
 	def _controlar_etapa(self):
@@ -41,6 +51,18 @@ class EnvioProgramacao(Document):
 
 		self._registrar_saida(origem)
 		self._registrar_entrada(self.etapa)
+
+		# Material reenviado pelo cliente: nova conferência. As respostas anteriores
+		# ficam guardadas no "Registro da etapa" do histórico.
+		if origem == fluxo.AGUARDANDO_REENVIO and self.etapa == fluxo.PROGRAMAS_RECEBIDOS:
+			self._limpar_conferencia_recebimento()
+
+	def _limpar_conferencia_recebimento(self):
+		self.recebido_com_erro = None
+		self.acao_tomada = None
+		self.obs_recebimento = None
+		for campo in fluxo.PROBLEMAS:
+			self.set(campo, 0)
 
 	def _registrar_entrada(self, etapa, quando=None):
 		quando = quando or now_datetime()

@@ -1,10 +1,10 @@
 # Instala (ou atualiza) o app programacao_rio_preto no Docker local (site helpdesk.localhost).
 #
-# Uso (PowerShell):
+# Uso (PowerShell, a partir de qualquer pasta):
 #   powershell -ExecutionPolicy Bypass -File "<pasta>\frappe-dev\apps\programacao_rio_preto\tools\instalar-dev.ps1"
 #
 # Pode rodar quantas vezes quiser: na primeira instala, depois so aplica as mudancas (migrate).
-# So mexe no ambiente local.
+# So mexe no ambiente local. Espera que o app esteja em frappe-dev\apps\programacao_rio_preto.
 $ErrorActionPreference = "Continue"
 $FrappeDev = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
 $Bench = "/home/frappe/benches/frappe-bench"
@@ -48,7 +48,9 @@ if ($LASTEXITCODE -ne 0) {
 Set-Location $FrappeDev
 Passo "Subindo os containers"
 docker compose up -d
-if ($LASTEXITCODE -ne 0) { throw "docker compose up falhou." }
+if ($LASTEXITCODE -ne 0) {
+    throw "docker compose up falhou. Se a mensagem fala em 'ports are not available' na porta 8000, rode como Administrador: net stop winnat; docker compose up -d; net start winnat"
+}
 Esperar
 
 Passo "Ligando o app ao bench"
@@ -61,7 +63,6 @@ Bench "python3 /workspace/apps/$App/tools/registrar_app.py"
 Passo "Backup do site antes de mexer"
 Bench "bench --site $Site backup"
 
-
 Passo "Instalando no site $Site"
 $instalado = (docker compose exec -T -w $Bench frappe bash -lc "bench --site $Site list-apps") -match $App
 if ($instalado) {
@@ -70,12 +71,29 @@ if ($instalado) {
 } else {
     Bench "bench --site $Site install-app $App"
 }
-Bench "bench build --app $App"
+# O app nao tem arquivos para compilar: so liga a pasta public (JS e logo) em sites/assets.
+Bench "ln -sfn /workspace/apps/$App/$App/public sites/assets/$App"
 Bench "bench --site $Site clear-cache"
+
+# O "bench start" do ambiente de desenvolvimento sobe junto o "bench watch", que
+# recompila os arquivos visuais do Frappe a cada reinicio. Quando ele limpa a pasta
+# e nao termina, o site abre sem estilo (logo gigante). Aqui nao precisamos dele.
+Passo "Desligando o 'bench watch' (recompilacao automatica do Frappe)"
+Bench "sed -i 's/^watch:/# watch:/' Procfile && grep -n 'watch' Procfile || true"
 
 Passo "Reiniciando o Frappe"
 docker compose restart frappe
 Esperar
+
+Passo "Conferindo os arquivos visuais do Frappe"
+docker compose exec -T -w $Bench frappe bash -lc "python3 /workspace/apps/$App/tools/conferir_assets.py"
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "   faltam arquivos: recompilando o visual do Frappe (1 a 3 minutos)..." -ForegroundColor Yellow
+    Bench "bench build --app frappe"
+    Bench "ln -sfn /workspace/apps/$App/$App/public sites/assets/$App"
+    Bench "bench --site $Site clear-cache"
+    Bench "python3 /workspace/apps/$App/tools/conferir_assets.py"
+}
 
 Passo "Conferindo"
 Bench "bench --site $Site list-apps"

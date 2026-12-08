@@ -26,8 +26,15 @@ def after_install():
 
 def after_migrate():
 	garantir_papeis()
+	# Só cria clientes/programas que faltam (um programa apagado volta; para tirar da
+	# lista, desmarque "Ativo" em vez de apagar).
+	carregar_dados_iniciais()
 	garantir_kanban()
 	garantir_contadores()
+	from programacao_rio_preto.usuarios import garantir_cadastro_usuario
+
+	garantir_cadastro_usuario()
+	ajustar_formato_data()
 
 
 def tem_acesso():
@@ -47,7 +54,7 @@ def garantir_papeis():
 
 # ------------------------------------------------------------------ dados
 def carregar_dados_iniciais():
-	"""Clientes e programas vistos nos prints do Pipefy (lista parcial).
+	"""Clientes e programas do formulário inicial do Pipefy (listas completas).
 
 	Pode ser chamado de novo a qualquer momento; só cria o que falta:
 	bench --site SITE execute programacao_rio_preto.instalacao.carregar_dados_iniciais
@@ -67,20 +74,41 @@ def carregar_dados_iniciais():
 
 
 # ------------------------------------------------------------------ kanban
+# Campos mostrados no card, na ordem do card do Pipefy.
+CAMPOS_CARD = ["cliente", "data_hora_exibicao", "retranca", "filtro_data"]
+# Campos que o quadro precisa buscar para o card (tipo de exibição, tempo na etapa).
+CAMPOS_BUSCA = CAMPOS_CARD + ["ao_vivo", "reprise", "etapa_desde"]
+
+
 def garantir_kanban():
 	"""Cria o quadro Kanban com as 7 fases do Pipefy, na ordem certa.
 
-	Se o quadro já existe, só acrescenta colunas que estiverem faltando.
+	Se o quadro já existe, só acrescenta o que estiver faltando (colunas, campos do card),
+	sem desfazer ajustes feitos pela equipe.
 	"""
+	meta = frappe.get_meta("Kanban Board")
 	if frappe.db.exists("Kanban Board", KANBAN):
 		board = frappe.get_doc("Kanban Board", KANBAN)
+		mudou = False
 		existentes = {c.column_name for c in board.columns}
-		faltando = [e for e in fluxo.ETAPAS if e not in existentes]
-		if not faltando:
-			return
-		for etapa in faltando:
-			board.append("columns", {"column_name": etapa, "status": "Active", "indicator": fluxo.cor(etapa)})
-		board.save(ignore_permissions=True)
+		for etapa in fluxo.ETAPAS:
+			if etapa not in existentes:
+				board.append("columns", {"column_name": etapa, "status": "Active", "indicator": fluxo.cor(etapa)})
+				mudou = True
+		buscados = json.loads(board.fields or "[]")
+		buscados = [f if isinstance(f, str) else f.get("fieldname") for f in buscados]
+		faltando = [f for f in CAMPOS_BUSCA if f not in buscados]
+		if faltando:
+			board.fields = json.dumps(buscados + faltando)
+			mudou = True
+		if meta.has_field("card_fields"):
+			no_card = {c.fieldname for c in board.get("card_fields") or []}
+			for campo in CAMPOS_CARD:
+				if campo not in no_card:
+					board.append("card_fields", {"fieldname": campo})
+					mudou = True
+		if mudou:
+			board.save(ignore_permissions=True)
 		return
 
 	board = frappe.new_doc("Kanban Board")
@@ -94,15 +122,14 @@ def garantir_kanban():
 			"show_assigned_to": 1,
 			"show_tags_on_card": 1,
 			"is_standard": "No",
-			"fields": json.dumps(["cliente", "data_hora_exibicao", "retranca"]),
+			"fields": json.dumps(CAMPOS_BUSCA),
 		}
 	)
 	for etapa in fluxo.ETAPAS:
 		board.append("columns", {"column_name": etapa, "status": "Active", "indicator": fluxo.cor(etapa)})
 
-	meta = frappe.get_meta("Kanban Board")
 	if meta.has_field("card_fields"):
-		for campo in ("cliente", "data_hora_exibicao", "retranca"):
+		for campo in CAMPOS_CARD:
 			board.append("card_fields", {"fieldname": campo})
 	if meta.has_field("title_field"):
 		board.title_field = "titulo"
@@ -113,6 +140,25 @@ def garantir_kanban():
 	# O before_insert do Kanban pode sobrescrever o título; garante o nome do programa no card.
 	if meta.has_field("title_field") and board.title_field != "titulo":
 		board.db_set("title_field", "titulo")
+
+
+# ------------------------------------------------------------------ data no padrão brasileiro
+def ajustar_formato_data():
+	"""Datas como no Pipefy (dd/mm/aaaa hh:mm).
+
+	Só a data, e só se ainda estiver no padrão de fábrica do Frappe (aaaa-mm-dd),
+	para não desfazer uma escolha já feita no site (ex.: produção). A hora fica com
+	hora, minutos e segundos (HH:mm:ss).
+	"""
+	mudancas = []
+	if (frappe.db.get_single_value("System Settings", "date_format") or "yyyy-mm-dd") == "yyyy-mm-dd":
+		mudancas.append(("date_format", "dd/mm/yyyy"))
+	# Grava na configuração e nos "defaults" do site, que é de onde a tela lê o formato.
+	for campo, valor in mudancas:
+		frappe.db.set_single_value("System Settings", campo, valor)
+		frappe.db.set_default(campo, valor)
+	if mudancas:
+		frappe.clear_cache()
 
 
 # ------------------------------------------------------------------ contadores

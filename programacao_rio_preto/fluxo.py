@@ -1,8 +1,8 @@
 """Fases do processo PROGRAMAÇÃO_RIO PRETO e regras de movimentação.
 
 Este é o único lugar onde as etapas e os caminhos permitidos são definidos.
-Para mudar o fluxo, altere TRANSICOES e/ou REQUISITOS e rode `bench migrate`
-(o Kanban é recriado/atualizado no after_migrate).
+Para mudar o fluxo, altere TRANSICOES, VOLTAS e/ou `pendencias()` e rode `bench migrate`
+(o Kanban ganha colunas novas no after_migrate).
 
 Origem de cada regra (análise dos prints do Pipefy, 12/11/2026):
   [PRINT]     visto nos botões "Mover card para fase" do Pipefy
@@ -43,7 +43,7 @@ CORES = {
 	EXIBIDO: "Green",
 }
 
-# destino -> origem: caminhos permitidos
+# origem -> destinos permitidos
 TRANSICOES = {
 	AGUARDANDO_ENTREGA: [
 		PROGRAMAS_RECEBIDOS,  # [PRINT]
@@ -75,6 +75,16 @@ TRANSICOES = {
 	],
 }
 
+# Movimentos de "voltar" (desfazer um avanço): não exigem conferência.
+# Atenção: Aguardando Reenvio e Reedição NÃO são voltas a partir de Programas Recebidos,
+# são decisões da conferência, por isso exigem as respostas preenchidas.
+VOLTAS = {
+	(PROGRAMAS_RECEBIDOS, AGUARDANDO_ENTREGA),
+	(ENVIADO_VIZ_ONE, PROGRAMAS_RECEBIDOS),
+	(ENVIADO_PROGRAMACAO, REEDICAO),
+	(EXIBIDO, ENVIADO_PROGRAMACAO),
+}
+
 PROBLEMAS = {
 	"prob_video": "Vídeo",
 	"prob_audio": "Áudio",
@@ -94,7 +104,7 @@ def destinos(origem):
 
 
 def eh_volta(origem, destino):
-	return ETAPAS.index(destino) < ETAPAS.index(origem)
+	return (origem, destino) in VOLTAS
 
 
 def problemas_marcados(doc):
